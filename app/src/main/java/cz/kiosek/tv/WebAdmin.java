@@ -111,6 +111,10 @@ public final class WebAdmin {
                 case "POST /api/settings":
                     json(out, 200, saveSettings(new JSONObject(readBody(in, length))));
                     break;
+                case "POST /api/reload":
+                    Preferences.get(app).edit().putLong(Preferences.RELOAD_REQUEST, System.currentTimeMillis()).apply();
+                    json(out, 200, status());
+                    break;
                 case "POST /api/install":
                     if (!Updater.canInstall(app)) {
                         json(out, 409, error("Na TV povolte instalaci neznámých aplikací pro TV Kiosek"));

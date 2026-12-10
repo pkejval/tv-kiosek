@@ -8,6 +8,7 @@ import android.graphics.Bitmap;
 import android.content.Context;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -61,6 +62,24 @@ public final class MainActivity extends Activity {
     // Settings saved from the web administration apply immediately.
     private final SharedPreferences.OnSharedPreferenceChangeListener settingsListener = (preferences, key) -> {
         if (Preferences.URL.equals(key) || Preferences.ENGINE.equals(key)) handler.post(this::loadEngine);
+        else if (Preferences.RELOAD_REQUEST.equals(key)) handler.post(() -> reloadPage("ruční obnovení z administrace"));
+    };
+    // A page loaded before the network dropped keeps a dead connection (Home Assistant
+    // then shows "connection lost" forever), so it is reloaded when the network returns.
+    private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
+        private Network current;
+        private boolean seenNetwork;
+
+        @Override public void onAvailable(Network network) {
+            boolean changed = seenNetwork && !network.equals(current);
+            current = network;
+            seenNetwork = true;
+            if (changed) handler.post(() -> reloadPage("síť je zpět, obnovuji stránku"));
+        }
+
+        @Override public void onLost(Network network) {
+            if (network.equals(current)) current = null;
+        }
     };
     private final View.OnGenericMotionListener mouseListener = (view, event) -> {
         if (isSecondaryMouseClick(event)) {
@@ -104,6 +123,7 @@ public final class MainActivity extends Activity {
         container.setOnGenericMotionListener(mouseListener);
         setContentView(container);
         loadEngine();
+        ((ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE)).registerDefaultNetworkCallback(networkCallback);
     }
 
     @Override protected void onResume() {
@@ -365,6 +385,11 @@ public final class MainActivity extends Activity {
         handler.removeCallbacks(openMenu);
         handler.removeCallbacks(watchdog);
         Preferences.get(this).unregisterOnSharedPreferenceChangeListener(settingsListener);
+        try {
+            ((ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE)).unregisterNetworkCallback(networkCallback);
+        } catch (IllegalArgumentException ignored) {
+            // Never registered: the kiosk was not shown yet.
+        }
         if (geckoSession != null) geckoSession.close();
         if (systemWebView != null) systemWebView.destroy();
         super.onDestroy();

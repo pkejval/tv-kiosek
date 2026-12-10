@@ -19,6 +19,8 @@ public final class Preferences {
     public static final String LAST_BOOT = "last_boot";
     public static final String LAST_START = "last_start";
     public static final String LAST_RELOAD = "last_reload";
+    // Written with a fresh timestamp by the web administration; MainActivity reloads the page on change.
+    public static final String RELOAD_REQUEST = "reload_request";
     public static final String DEFAULT_URL = "https://example.com";
     public static final String GECKO = "gecko";
     public static final String SYSTEM_WEBVIEW = "webview";
