@@ -26,7 +26,7 @@ public final class AutostartFallback {
             // Target SDK 35 requires the creator to opt in when the system sends
             // a PendingIntent that may bring an activity to the foreground.
             ActivityOptions options = ActivityOptions.makeBasic();
-            options.setPendingIntentBackgroundActivityStartMode(
+            options.setPendingIntentCreatorBackgroundActivityStartMode(
                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
             return PendingIntent.getActivity(context, REQUEST_CODE, intent, flags, options.toBundle());
         }
